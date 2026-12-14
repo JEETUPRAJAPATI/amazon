@@ -1,0 +1,17 @@
+{
+  "name": "amazon-product-viewer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Upload an Excel sheet of Amazon product URLs and browse each one in an incognito Chrome window for a set time.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^2.5.0",
+    "node-notifier": "^10.0.1",
+    "puppeteer-core": "^23.11.1",
+    "xlsx": "^0.18.5"
+  }
+}

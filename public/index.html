@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Amazon Product Viewer</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --brand: #ff9900; --brand-dark: #e68a00; --blue: #2563eb; --green: #16a34a; --red: #dc2626; --amber: #d97706;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: #131921; color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header .dot { width: 10px; height: 10px; border-radius: 50%; background: #9ca3af; }
+  header .dot.live { background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.25); }
+  header .chrome { margin-left: auto; font-size: 12px; color: #cbd5e1; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 24px 60px; display: grid; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+  label.field { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  input[type=number], input[type=text], select { height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 0 10px; font: inherit; color: var(--text); background: #fff; }
+  input[type=number] { width: 90px; }
+  button { height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line); background: #fff; font: inherit; cursor: pointer; color: var(--text); }
+  button:hover:not(:disabled) { background: #f3f4f6; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #111; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--brand-dark); }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+  button.danger:hover:not(:disabled) { background: #b91c1c; }
+  button.link { border: 0; background: none; color: var(--blue); padding: 0; height: auto; }
+  .drop { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 26px; text-align: center; color: var(--muted); cursor: pointer; transition: .15s; }
+  .drop.over { border-color: var(--brand); background: #fff7ed; color: var(--text); }
+  .drop strong { color: var(--text); }
+  .stats { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .stats b { color: var(--text); font-size: 16px; margin-right: 4px; }
+  .overall { height: 8px; background: #eef0f3; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+  .overall div { height: 100%; background: var(--green); width: 0; transition: width .4s; }
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar .spacer { flex: 1; }
+  .loopbox { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; font-weight: 500; cursor: pointer; }
+  .loopbox input { width: 16px; height: 16px; accent-color: var(--brand); }
+  .round { color: var(--amber) !important; }
+  .list { display: grid; gap: 10px; }
+  .item { display: grid; grid-template-columns: 28px 84px 1fr 220px 32px; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: #fff; }
+  .item.running { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(255,153,0,.15); }
+  .item.done { background: #f0fdf4; }
+  .item .num { color: var(--muted); font-weight: 600; text-align: center; }
+  .thumb { width: 84px; height: 84px; border-radius: 6px; background: #f3f4f6; display: grid; place-items: center; overflow: hidden; color: #9ca3af; font-size: 11px; }
+  .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .info { min-width: 0; }
+  .title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .title a { color: inherit; text-decoration: none; }
+  .title a:hover { color: var(--blue); }
+  .meta { color: var(--muted); font-size: 12px; margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .meta .price { color: #b12704; font-weight: 600; }
+  .note { font-size: 12px; color: var(--amber); margin-top: 4px; }
+  .ctrl { display: grid; gap: 6px; }
+  .ctrl .dur { display: flex; gap: 6px; align-items: center; }
+  .ctrl .dur input { width: 70px; height: 30px; }
+  .ctrl .dur select { height: 30px; }
+  .bar { height: 6px; background: #eef0f3; border-radius: 3px; overflow: hidden; }
+  .bar div { height: 100%; background: var(--brand); width: 0; transition: width .9s linear; }
+  .item.done .bar div { background: var(--green); }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; background: #f3f4f6; color: var(--muted); }
+  .badge.running { background: #fff7ed; color: var(--amber); }
+  .badge.done { background: #dcfce7; color: var(--green); }
+  .badge.error, .badge.stopped { background: #fee2e2; color: var(--red); }
+  .x { width: 32px; height: 32px; padding: 0; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 30px; }
+  .log { max-height: 180px; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; background: #0f172a; color: #cbd5e1; border-radius: 8px; padding: 10px 12px; }
+  .log .warn { color: #fbbf24; } .log .error { color: #f87171; } .log .success { color: #4ade80; }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: #111827; color: #fff; padding: 14px 18px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: none; max-width: 340px; z-index: 10; }
+  .toast.show { display: block; }
+  .toast b { display: block; margin-bottom: 2px; }
+  .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid #cbd5e1; border-top-color: var(--brand); border-radius: 50%; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (max-width: 820px) { .item { grid-template-columns: 70px 1fr; } .item .num, .item .x { display: none; } .ctrl { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="liveDot"></span>
+  <h1>Amazon Product Viewer</h1>
+  <span class="chrome" id="chromeInfo"></span>
+</header>
+
+<main>
+  <section class="card">
+    <div class="drop" id="drop">
+      <div><strong>Excel / CSV sheet yahan drop karo</strong> ya click karke choose karo</div>
+      <div style="margin-top:6px;font-size:12px">Columns: <b>Product URL</b>, <b>Time</b>, <b>Unit</b> (sec / min) — Time na ho to default time lagega.
+        <button class="link" id="templateBtn" type="button">Template download karo</button></div>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden />
+    </div>
+    <div class="row" style="margin-top:14px">
+      <label class="field">Default time (sheet me na ho to)
+        <span class="row" style="gap:6px"><input type="number" id="defVal" min="1" value="60" />
+        <select id="defUnit"><option value="sec">seconds</option><option value="min">minutes</option></select></span>
+      </label>
+      <label class="field">Products ke beech gap (sec)
+        <input type="number" id="gap" min="0" value="3" />
+      </label>
+      <label class="field" style="flex-direction:row;display:flex;align-items:center;gap:6px;height:36px">
+        <input type="checkbox" id="append" /> Purani list me add karo
+      </label>
+      <span style="flex:1"></span>
+      <label class="field">Ek URL add karo
+        <span class="row" style="gap:6px"><input type="text" id="oneUrl" placeholder="https://www.amazon.in/dp/..." style="width:300px" />
+        <button id="addOne" type="button">Add</button></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="toolbar">
+      <button class="primary" id="startBtn" type="button">▶ Start</button>
+      <button class="danger" id="stopBtn" type="button" disabled>■ Stop</button>
+      <button id="restartBtn" type="button">↻ Run all again</button>
+      <label class="loopbox" title="Last product ke baad phir pehle se shuru, jab tak Stop na dabao">
+        <input type="checkbox" id="loop" checked /> Loop — Stop dabane tak chalta rahe
+      </label>
+      <span class="spacer"></span>
+      <label class="field" style="flex-direction:row;display:flex;align-items:center;gap:6px">Sab ka time
+        <input type="number" id="allVal" min="1" value="60" style="width:70px;height:30px" />
+        <select id="allUnit" style="height:30px"><option value="sec">sec</option><option value="min">min</option></select>
+        <button id="applyAll" type="button" style="height:30px">Apply</button>
+      </label>
+      <button id="retryPreview" type="button">Retry preview</button>
+      <button id="exportBtn" type="button" title="Products + status Excel me download karo">⬇ Download Excel</button>
+      <button id="clearBtn" type="button">Clear</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="overall"><div id="overallBar"></div></div>
+    <div class="list" id="list" style="margin-top:14px"></div>
+  </section>
+
+  <section class="card">
+    <div style="font-weight:600;margin-bottom:8px">Activity log</div>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let items = [];
+let running = false;
+let currentId = null;
+let round = 0;
+
+// ---------- helpers ----------
+const api = async (url, opts = {}) => {
+  const res = await fetch(url, { headers: opts.body && !(opts.body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+};
+const toSec = (val, unit) => Math.max(1, Math.round(Number(val) * (unit === 'min' ? 60 : 1)));
+const fmt = (s) => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60); return m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`; };
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function toast(title, msg, ms = 6000) {
+  const t = $('toast');
+  t.innerHTML = `<b>${esc(title)}</b>${esc(msg)}`;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), ms);
+}
+function beep() {
+  try {
+    const ctx = new AudioContext();
+    [0, 0.25, 0.5].forEach((d, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = [660, 880, 1100][i];
+      g.gain.setValueAtTime(0.2, ctx.currentTime + d);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.22);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + d); o.stop(ctx.currentTime + d + 0.23);
+    });
+  } catch {}
+}
+
+// ---------- render ----------
+const statusLabel = { pending: 'Waiting', running: 'Viewing', done: 'Completed', stopped: 'Stopped', error: 'Error' };
+
+function itemHTML(it, idx) {
+  const pct = it.seconds ? Math.min(100, (it.elapsed / it.seconds) * 100) : 0;
+  const isMin = it.seconds % 60 === 0 && it.seconds >= 60;
+  const thumb = it.image
+    ? `<img src="${esc(it.image)}" alt="" referrerpolicy="no-referrer" />`
+    : it.previewStatus === 'loading' || it.previewStatus === 'pending' ? '<span class="spin"></span>' : 'No image';
+  const title = it.title || (it.previewStatus === 'failed' ? (it.asin ? `ASIN ${it.asin}` : it.url) : 'Loading preview…');
+  const locked = it.status === 'running';
+  return `
+  <div class="item ${it.status}" data-id="${it.id}">
+    <div class="num">${idx + 1}</div>
+    <div class="thumb">${thumb}</div>
+    <div class="info">
+      <div class="title"><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(title)}</a></div>
+      <div class="meta">
+        ${it.price ? `<span class="price">${esc(it.price)}</span>` : ''}
+        ${it.rating ? `<span>★ ${esc(it.rating)}</span>` : ''}
+        ${it.reviews ? `<span>${esc(it.reviews)}</span>` : ''}
+        ${it.asin ? `<span>ASIN: ${esc(it.asin)}</span>` : ''}
+      </div>
+      ${it.note ? `<div class="note">${esc(it.note)}</div>` : ''}
+    </div>
+    <div class="ctrl">
+      <div class="dur">
+        <input type="number" min="1" value="${isMin ? it.seconds / 60 : it.seconds}" data-act="dur" ${locked ? 'disabled' : ''} />
+        <select data-act="unit" ${locked ? 'disabled' : ''}>
+          <option value="sec" ${isMin ? '' : 'selected'}>sec</option>
+          <option value="min" ${isMin ? 'selected' : ''}>min</option>
+        </select>
+        <span class="badge ${it.status}">${statusLabel[it.status] || it.status}</span>
+      </div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div style="font-size:12px;color:var(--muted)">${fmt(it.elapsed)} / ${fmt(it.seconds)}</div>
+    </div>
+    <button class="x" data-act="remove" title="Remove" ${locked ? 'disabled' : ''}>✕</button>
+  </div>`;
+}
+
+function renderList() {
+  const list = $('list');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">Abhi koi product nahi hai — upar sheet upload karo.</div>';
+  } else {
+    list.innerHTML = items.map(itemHTML).join('');
+  }
+  renderStats();
+}
+
+function renderItem(it) {
+  const idx = items.findIndex((i) => i.id === it.id);
+  if (idx < 0) return;
+  items[idx] = it;
+  const el = document.querySelector(`.item[data-id="${it.id}"]`);
+  // don't wipe an input the user is typing in
+  if (el && el.contains(document.activeElement) && document.activeElement.tagName !== 'BUTTON' && it.status !== 'running') { renderStats(); return; }
+  if (el) el.outerHTML = itemHTML(it, idx); else renderList();
+  renderStats();
+}
+
+function renderStats() {
+  const total = items.length;
+  const done = items.filter((i) => i.status === 'done').length;
+  const totalSec = items.reduce((a, i) => a + i.seconds, 0);
+  const elapsed = items.reduce((a, i) => a + (i.status === 'done' ? i.seconds : i.elapsed), 0);
+  const previewing = items.filter((i) => i.previewStatus === 'pending' || i.previewStatus === 'loading').length;
+  $('stats').innerHTML = `
+    <span><b>${total}</b>products</span>
+    <span><b>${done}</b>completed</span>
+    <span><b>${fmt(totalSec)}</b>total time</span>
+    <span><b>${fmt(Math.max(0, totalSec - elapsed))}</b>remaining${$('loop').checked ? ' (is round me)' : ''}</span>
+    ${running && round ? `<span class="round"><b class="round">Round ${round}</b>${$('loop').checked ? 'loop on' : 'last round'}</span>` : ''}
+    ${previewing ? `<span><span class="spin"></span> preview load ho raha hai (${previewing})</span>` : ''}`;
+  $('overallBar').style.width = totalSec ? `${(elapsed / totalSec) * 100}%` : '0';
+  $('startBtn').disabled = running || !items.length;
+  $('restartBtn').disabled = running || !items.length;
+  $('stopBtn').disabled = !running;
+  $('clearBtn').disabled = running || !items.length;
+  $('exportBtn').disabled = !items.length;
+  $('liveDot').classList.toggle('live', running);
+  $('startBtn').textContent = running ? 'Running…' : items.some((i) => i.status === 'done' || i.status === 'stopped') && items.some((i) => i.status !== 'done') ? '▶ Resume' : '▶ Start';
+}
+
+function addLog({ time, text, level }) {
+  const el = $('log');
+  const line = document.createElement('div');
+  line.className = level;
+  line.textContent = `[${time}] ${text}`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ---------- live events ----------
+function connect() {
+  const es = new EventSource('/api/events');
+  es.addEventListener('init', (e) => {
+    const d = JSON.parse(e.data);
+    items = d.items; running = d.run.running; currentId = d.run.currentId; round = d.run.round || 0;
+    $('loop').checked = d.run.loop !== false;
+    $('chromeInfo').textContent = d.chrome ? `Browser: ${d.chrome.split(/[\\/]/).pop()}` : 'Chrome nahi mila — CHROME_PATH set karo';
+    renderList();
+  });
+  es.addEventListener('items', (e) => { items = JSON.parse(e.data); renderList(); });
+  es.addEventListener('item', (e) => renderItem(JSON.parse(e.data)));
+  es.addEventListener('run', (e) => {
+    const d = JSON.parse(e.data);
+    running = d.running; currentId = d.currentId; round = d.round || 0;
+    $('loop').checked = d.loop !== false;
+    renderStats();
+  });
+  es.addEventListener('log', (e) => addLog(JSON.parse(e.data)));
+  es.addEventListener('finished', (e) => {
+    const d = JSON.parse(e.data);
+    beep();
+    toast(d.title, d.message, 10000);
+    if ('Notification' in window && Notification.permission === 'granted') new Notification(d.title, { body: d.message });
+    document.title = (d.stopped ? '■ ' : '✔ ') + 'Amazon Product Viewer';
+  });
+}
+connect();
+
+// ---------- upload ----------
+async function uploadFile(file) {
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('defaultSeconds', toSec($('defVal').value, $('defUnit').value));
+  fd.append('append', $('append').checked);
+  try {
+    const r = await api('/api/upload', { method: 'POST', body: fd });
+    toast('Sheet loaded', `${r.count} product(s) mile — preview load ho raha hai`);
+  } catch (e) { toast('Upload failed', e.message); }
+  $('file').value = '';
+}
+const drop = $('drop');
+drop.addEventListener('click', (e) => { if (e.target.id !== 'templateBtn') $('file').click(); });
+$('file').addEventListener('change', (e) => uploadFile(e.target.files[0]));
+['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => uploadFile(e.dataTransfer.files[0]));
+$('templateBtn').addEventListener('click', (e) => { e.stopPropagation(); location.href = '/api/template'; });
+
+$('addOne').addEventListener('click', async () => {
+  try {
+    await api('/api/items', { method: 'POST', body: JSON.stringify({ url: $('oneUrl').value, seconds: toSec($('defVal').value, $('defUnit').value) }) });
+    $('oneUrl').value = '';
+  } catch (e) { toast('Could not add', e.message); }
+});
+
+// ---------- list actions ----------
+$('list').addEventListener('change', async (e) => {
+  const row = e.target.closest('.item');
+  if (!row || !['dur', 'unit'].includes(e.target.dataset.act)) return;
+  const val = row.querySelector('[data-act=dur]').value;
+  const unit = row.querySelector('[data-act=unit]').value;
+  try { await api(`/api/items/${row.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ seconds: toSec(val, unit) }) }); }
+  catch (err) { toast('Error', err.message); }
+});
+$('list').addEventListener('click', async (e) => {
+  if (e.target.dataset.act !== 'remove') return;
+  const row = e.target.closest('.item');
+  try { await api(`/api/items/${row.dataset.id}`, { method: 'DELETE' }); } catch (err) { toast('Error', err.message); }
+});
+
+// ---------- run controls ----------
+async function start(restart) {
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  document.title = 'Amazon Product Viewer';
+  try { await api('/api/start', { method: 'POST', body: JSON.stringify({ gapSeconds: Number($('gap').value) || 0, restart, loop: $('loop').checked }) }); }
+  catch (e) { toast('Cannot start', e.message); }
+}
+$('startBtn').addEventListener('click', () => start(false));
+$('restartBtn').addEventListener('click', () => start(true));
+$('stopBtn').addEventListener('click', () => api('/api/stop', { method: 'POST' }));
+$('loop').addEventListener('change', () => { api('/api/loop', { method: 'POST', body: JSON.stringify({ loop: $('loop').checked }) }); renderStats(); });
+$('clearBtn').addEventListener('click', () => { if (confirm('Sab products hata du?')) api('/api/items', { method: 'DELETE' }).catch((e) => toast('Error', e.message)); });
+$('exportBtn').addEventListener('click', () => { location.href = '/api/export'; });
+$('retryPreview').addEventListener('click', () => api('/api/preview/retry', { method: 'POST' }));
+$('applyAll').addEventListener('click', () => api('/api/items/all-seconds', { method: 'POST', body: JSON.stringify({ seconds: toSec($('allVal').value, $('allUnit').value) }) }));
+</script>
+</body>
+</html>
