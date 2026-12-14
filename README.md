@@ -42,7 +42,7 @@ On Windows you can double-click `start.bat` instead. The page opens at http://lo
 - Time per product, or **Sab ka time** to set every product at once.
 - **⬇ Download Excel:** the list with status and seconds viewed. The file can be uploaded again.
 
-The product list is saved in `data/items.json`, so it survives a server restart. This file is not committed.
+The product list is saved in `data/items.json`, so it survives a server restart. It is committed, so a fresh clone opens with the same list.
 
 ## Settings (environment variables)
 
